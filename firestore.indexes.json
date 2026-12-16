@@ -1,0 +1,6 @@
+{
+  "indexes": [
+    { "collectionGroup": "voices", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "group", "order": "ASCENDING" }, { "fieldPath": "ts", "order": "DESCENDING" } ] }
+  ],
+  "fieldOverrides": []
+}

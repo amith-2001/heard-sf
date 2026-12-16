@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="fog">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heard SF · what San Francisco is worried about</title>
+<meta name="description" content="A live civic listening dashboard for San Francisco: AI agents for each community, resident reports in any language, and a simulator for council decisions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/theme.css">
+<style>
+.tick{border-block:1px solid var(--line);overflow:hidden;white-space:nowrap;font-size:13px;color:var(--mute);margin-bottom:18px}
+.tick div{display:inline-block;padding:8px 0;animation:run 140s linear infinite}
+.tick span{margin-right:40px}.tick b{color:var(--ink);font-weight:500;margin-right:8px}
+.tick em{font-style:normal;font-family:var(--mono);font-size:11px;padding:1px 6px;border:1px solid var(--line-2);border-radius:4px;margin-right:8px}
+@keyframes run{to{transform:translateX(-50%)}}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+.kpi .big{font-family:var(--display);font-size:34px;line-height:1.05;font-weight:700}
+.kpi .lab{color:var(--mute);font-size:13px;margin-top:4px}
+.kpi .src{font-size:11px;color:var(--faint);margin-top:8px;font-family:var(--mono)}
+.grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.05fr) minmax(0,.8fr);gap:16px;margin-bottom:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line-2);background:transparent;border-radius:999px;padding:5px 11px;font-size:12.5px;cursor:pointer}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.chip[aria-pressed=true]{background:color-mix(in oklab,var(--c) 22%,var(--surface));border-color:var(--c)}
+.mapbox svg{width:100%;height:auto;display:block}
+.dist{stroke:var(--page);stroke-width:1.6;transition:fill .5s;cursor:pointer}
+.dist:hover{stroke:var(--ink);stroke-width:2}
+.dlab{font:500 11px var(--mono);fill:var(--ink);pointer-events:none;paint-order:stroke;stroke:var(--surface);stroke-width:3px}
+.pulse{fill:var(--accent);transform-box:fill-box;transform-origin:center;animation:pl 2.4s ease-out forwards}
+@keyframes pl{0%{transform:scale(.4);opacity:1}100%{transform:scale(4);opacity:0}}
+.legend{display:flex;flex-wrap:wrap;gap:18px;align-items:center;font-size:12px;color:var(--mute)}
+.ramp{display:inline-flex;align-items:center;gap:8px}
+.ramp b{display:inline-block;width:120px;height:10px;border-radius:3px}
+.mx{display:grid;grid-template-columns:132px repeat(11,minmax(0,1fr));gap:2px;font-size:12px}
+.mx .ch{font:500 10.5px var(--mono);color:var(--mute);text-align:center;padding-bottom:4px}
+.mx .rh{font-size:12px;display:flex;align-items:center;padding-right:8px;line-height:1.2}
+.cell{height:28px;border-radius:3px;cursor:pointer;transition:background .5s;position:relative}
+.cell:hover{outline:1.5px solid var(--ink);z-index:1}
+.cell.thin{background:repeating-linear-gradient(45deg,var(--hatch) 0 1.5px,transparent 1.5px 5px)!important;border:1px dashed var(--line-2)}
+.cell.live::after{content:'';position:absolute;right:3px;top:3px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.agents{display:flex;flex-direction:column;gap:8px}
+.agent{border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
+.agent summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 10px;cursor:pointer;list-style:none}
+.agent summary::-webkit-details-marker{display:none}
+.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:600 11px var(--mono);color:#fff;background:var(--c)}
+.agent b{display:block;font-weight:500;font-size:13px}
+.agent small{display:block;color:var(--mute);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agent .n{font:500 12px var(--mono);color:var(--mute);text-align:right}
+.agent .n strong{display:block;color:var(--ink);font-size:15px}
+.agent.busy small::after{content:'…';animation:blink 1.2s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+.agent .body{padding:0 12px 12px 50px;font-size:12.5px;color:var(--ink);display:flex;flex-direction:column;gap:6px}
+.agent .body p{margin:0}
+.agent .body ul{margin:0;padding-left:16px;color:var(--mute)}
+.agent .body a{color:var(--mute)}
+.bars{display:flex;flex-direction:column;gap:5px}
+.bar{display:grid;grid-template-columns:150px minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:12px}
+.bar .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .tr{height:14px}
+.bar .fl{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--s1)}
+.bar.gap .fl{background:repeating-linear-gradient(45deg,var(--hatch) 0 1.5px,transparent 1.5px 5px),color-mix(in oklab,var(--s1) 35%,var(--surface));border:1px solid var(--s1)}
+.bar .v{font:500 12px var(--mono);color:var(--mute);text-align:right}
+.bar.gap .v{color:var(--ink)}
+.note{font-size:12px;color:var(--mute);border-left:2px solid var(--accent);padding-left:10px;margin:0}
+.voices{display:flex;flex-direction:column;gap:8px}
+.voice{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface-2);animation:in .6s both}
+@keyframes in{from{opacity:0;transform:translateY(-8px)}}
+.voice q{display:block;font-size:13.5px;line-height:1.45;quotes:none}
+.voice .orig{display:block;color:var(--mute);font-size:12px;margin-top:4px}
+.voice .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;font-size:11px;color:var(--mute);align-items:center}
+.agenda{display:flex;flex-direction:column;gap:8px}
+.item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:var(--surface-2)}
+.item b{font-weight:500;font-size:13px;line-height:1.35}
+.item p{margin:0;color:var(--mute);font-size:12px}
+.item .row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;color:var(--mute)}
+.sim{border:1px solid var(--accent);color:var(--accent);border-radius:999px;padding:3px 10px;font-size:12px;white-space:nowrap;text-decoration:none}
+.sim:hover{background:var(--accent);color:var(--accent-ink)}
+@media (max-width:1100px){.grid{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="fog" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1><a href="/">Heard<span>.</span>SF</a></h1>
+      <nav class="sections" aria-label="Sections"><a href="/" aria-current="page">Dashboard</a><a href="simulator.html">Simulator</a><a class="cta" href="share.html">Share your voice</a></nav>
+    </div>
+    <div class="right">
+      <div class="live"><span class="dot"></span><span id="clock">Connecting…</span></div>
+      <div class="seg" role="group" aria-label="Display mode"><button data-theme-btn="fog" aria-pressed="true">Fog</button><button data-theme-btn="daylight" aria-pressed="false">Daylight · projector</button></div>
+    </div>
+  </header>
+
+  <div class="tick" aria-hidden="true"><div id="tick"></div></div>
+
+  <section class="kpis" aria-label="Headline numbers">
+    <div class="kpi"><div class="big num" id="k311">–</div><div class="lab">city service requests in the last 30 days</div><div class="src" id="k311s">DataSF 311</div></div>
+    <div class="kpi"><div class="big num" id="kAg">–</div><div class="lab" id="kAgL">items on the latest Board of Supervisors agenda</div><div class="src">sfgov.legistar.com</div></div>
+    <div class="kpi"><div class="big num" id="kV">0</div><div class="lab">resident reports heard so far, in any language</div><div class="src">Resident form · 8 group agents</div></div>
+    <div class="kpi"><div class="big num">2</div><div class="lab">districts with a listening gap: Sunset and Excelsior</div><div class="src">311 volume vs. population</div></div>
+  </section>
+
+  <section class="grid">
+    <article class="card">
+      <div class="card-h"><div><h2>Where concern is rising</h2><p id="mapSub">Reports per 1,000 residents, by supervisor district</p></div><span class="badge" id="mapBadge">SAMPLE</span></div>
+      <div class="chips" id="chips" role="group" aria-label="Concern"></div>
+      <div class="mapbox"><svg id="map" viewBox="0 0 600 560" role="img" aria-label="Map of San Francisco's 11 supervisor districts shaded by concern level"></svg></div>
+      <div class="legend"><span class="ramp">fewer <b id="rampSw"></b> more</span><span class="ramp"><span class="hsw"></span> listening gap: low reports, high need</span></div>
+    </article>
+
+    <article class="card">
+      <div class="card-h"><div><h2>Who is worried about what</h2><p id="mxSub">Each life group, district by district</p></div><span class="badge" id="mxBadge">SAMPLE BASELINE</span></div>
+      <div class="mx" id="mx" role="table" aria-label="Concern by group and district"></div>
+      <div class="legend"><span class="ramp">quiet <b id="rampSw2"></b> urgent</span><span class="ramp"><span class="hsw"></span> not enough voices yet</span><span class="ramp"><span style="width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block"></span> live resident reports</span></div>
+    </article>
+
+    <article class="card">
+      <div class="card-h"><div><h2>Group agents</h2><p>One per life group. Open one to read its brief.</p></div><span class="badge live">● LIVE</span></div>
+      <div class="agents" id="agents"></div>
+    </article>
+  </section>
+
+  <section class="grid">
+    <article class="card">
+      <div class="card-h"><div><h2>The listening gap</h2><p>311 requests per 1,000 residents, last 30 days</p></div><span class="badge live">REAL · DataSF</span></div>
+      <div class="bars" id="bars"></div>
+      <p class="note">Every district has about 80,000 residents. The Sunset files a quarter as many requests as the Mission. Quiet doesn't mean fine: language and trust keep many residents from reporting, so these districts get extra outreach.</p>
+    </article>
+    <article class="card">
+      <div class="card-h"><div><h2>Voices, as they arrive</h2><p>From the resident form, in any language. Personal details removed.</p></div><a class="badge live" href="share.html" style="text-decoration:none">+ ADD YOURS</a></div>
+      <div class="voices" id="voices" aria-live="polite"><p class="empty">Listening…</p></div>
+    </article>
+    <article class="card">
+      <div class="card-h"><div><h2>On the agenda</h2><p id="agSub">Board of Supervisors</p></div><span class="badge live">REAL · Legistar</span></div>
+      <div class="agenda" id="agenda"></div>
+    </article>
+  </section>
+
+  <footer>
+    Real and live: 311 requests and eviction notices (DataSF), Board of Supervisors agendas (Legistar), district boundaries (DataSF, 2022 lines), community threads (Reddit via Glasser). Agents think with Claude through Runware.
+    The group-by-district grid starts from a sample baseline and grows with every resident report; cells marked with a dot include live reports. <span id="upd"></span>
+  </footer>
+</div>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="assets/geo.js"></script>
+<script src="assets/common.js"></script>
+<script>
+(() => {
+const $ = id => document.getElementById(id), esc = HS.esc;
+let city = HS.SNAPSHOT, matrix = { cells: {}, total: 0 }, agents = {}, concern = 'streets', voices = [], firstVoices = true;
+
+/* ---- chips ---- */
+$('chips').innerHTML = HS.CONCERNS.map(c => `<button class="chip" style="--c:var(${c.v})" data-k="${c.k}" aria-pressed="${c.k === concern}"><i></i>${esc(c.n)}</button>`).join('');
+$('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { concern = b.dataset.k; render(); } });
+
+/* ---- map ---- */
+const map = $('map');
+map.innerHTML = `<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.6" height="6" fill="var(--hatch)"/></pattern></defs>` +
+  SF_GEO.districts.map(d => `<path class="dist" data-d="${d.id}" d="${d.d}"/>` + (HS.GAP.has(d.id) ? `<path d="${d.d}" fill="url(#hatch)" pointer-events="none"/>` : '')).join('') +
+  SF_GEO.districts.map(d => `<text class="dlab" x="${d.cx}" y="${d.cy}" text-anchor="middle" dominant-baseline="central">D${d.id}</text>`).join('') + '<g id="pulses"></g>';
+const centroid = Object.fromEntries(SF_GEO.districts.map(d => [d.id, [d.cx, d.cy]]));
+const mix = (v, t) => `color-mix(in oklab, var(${v}) calc(var(--map-low) + (var(--map-high) - var(--map-low)) * ${Math.max(0, Math.min(1, t)).toFixed(3)}), var(--surface))`;
+
+function cell(g, d, c) {
+  const b = HS.baseline(g, d, c, city.r311), live = matrix.cells[`${g}|${d}|${c}`] || 0;
+  return { v: Math.min(1, b.v + .12 * live), n: b.n + live, live };
+}
+function districtValue(d, c) {
+  if (c === 'streets') { const per = city.r311[d] / HS.POP * 1000, max = Math.max(...Object.values(city.r311)) / HS.POP * 1000; return { v: per / max, label: per.toFixed(0) + ' street and sidewalk-related 311 requests per 1,000 residents (all request types)' }; }
+  let s = 0, n = 0, live = 0; HS.GROUPS.forEach(g => { const x = cell(g.k, d, c); s += x.v; n += x.n; live += x.live; });
+  return { v: s / HS.GROUPS.length, label: `${n} reports (${live} live, the rest sample baseline)` };
+}
+
+function renderMatrix() {
+  const v = HS.concern(concern).v; let h = '<div></div>' + Object.keys(HS.DIST).map(d => `<div class="ch">D${d}</div>`).join(''), anyLive = false;
+  HS.GROUPS.forEach(g => {
+    h += `<div class="rh">${esc(g.n)}</div>`;
+    Object.keys(HS.DIST).forEach(d => { const x = cell(g.k, +d, concern); if (x.live) anyLive = true; h += `<div class="cell${x.n < 6 ? ' thin' : ''}${x.live ? ' live' : ''}" role="cell" data-g="${g.k}" data-d="${d}" style="background:${mix(v, x.v)}"></div>`; });
+  });
+  $('mx').innerHTML = h;
+  $('mxBadge').textContent = anyLive ? 'SAMPLE + LIVE' : 'SAMPLE BASELINE';
+}
+
+function render() {
+  document.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === concern));
+  const v = HS.concern(concern).v, name = HS.concern(concern).n;
+  document.querySelectorAll('.dist').forEach(p => { p.style.fill = mix(v, districtValue(+p.dataset.d, concern).v); });
+  const sw = `linear-gradient(90deg, ${mix(v, 0)}, ${mix(v, .5)}, ${mix(v, 1)})`; $('rampSw').style.background = sw; $('rampSw2').style.background = sw;
+  const real = concern === 'streets'; $('mapBadge').textContent = real ? 'REAL · DataSF 311' : 'SAMPLE + LIVE'; $('mapBadge').classList.toggle('live', real);
+  $('mapSub').textContent = real ? 'All 311 requests per 1,000 residents, last 30 days' : name + ': reports per 1,000 residents';
+  $('mxSub').textContent = name + ': each life group, district by district';
+  renderMatrix();
+}
+
+/* ---- city panels ---- */
+function renderCity() {
+  $('k311').textContent = (city.total311 || 0).toLocaleString();
+  $('k311s').textContent = 'LIVE · DataSF 311' + (city.latest311 ? ' · through ' + new Date(city.latest311).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
+  const ag = city.agenda || { items: [] };
+  $('kAg').textContent = ag.count || (ag.items || []).length;
+  $('kAgL').textContent = `items on the ${ag.date || 'latest'} ${ag.body || 'Board of Supervisors'} agenda`;
+  $('agSub').textContent = `${ag.body || 'Board of Supervisors'}, ${ag.date || ''}`;
+  const items = (ag.items || []).filter(i => !/Settlement of Lawsuit|Settlement of Unlitigated/i.test(i.title)).sort((a, b) => (HS.SIM_FILES.includes(b.file) ? 1 : 0) - (HS.SIM_FILES.includes(a.file) ? 1 : 0)).slice(0, 7);
+  $('agenda').innerHTML = items.map(i => `<div class="item"><b>${esc(i.title.replace(/ - Not to Exceed.*$/, '').replace(/ - /g, ': '))}</b>${i.summary ? `<p>${esc(i.summary.length > 170 ? i.summary.slice(0, 167) + '…' : i.summary)}</p>` : ''}<div class="row"><span>File ${esc(i.file)} · ${esc(i.type || '')}</span>${HS.SIM_FILES.includes(i.file) ? `<a class="sim" href="simulator.html?file=${esc(i.file)}">Simulate ▶</a>` : ''}</div></div>`).join('') || '<p class="empty">No agenda loaded yet.</p>';
+  const rows = Object.entries(city.r311).map(([d, r]) => ({ d: +d, per: r / HS.POP * 1000, r })).sort((a, b) => b.per - a.per), max = rows[0].per;
+  $('bars').innerHTML = rows.map(r => `<div class="bar${HS.GAP.has(r.d) ? ' gap' : ''}" data-d="${r.d}"><span class="nm">D${r.d} · ${esc(HS.short(r.d))}</span><span class="tr"><span class="fl" style="width:${(r.per / max * 100).toFixed(1)}%"></span></span><span class="v num">${r.per.toFixed(0)}${HS.GAP.has(r.d) ? ' · gap' : ''}</span></div>`).join('');
+  $('upd').textContent = city.updated ? 'City data refreshed ' + HS.ago(new Date(city.updated).getTime()) + '.' : '';
+  ticker(); render();
+}
+function ticker() {
+  const t = [];
+  (city.agenda && city.agenda.items || []).filter(i => !/Settlement/i.test(i.title)).slice(0, 5).forEach(i => t.push(['AGENDA', city.agenda.date, i.title.replace(/ - Not to Exceed.*$/, '')]));
+  const r = Object.entries(city.r311).sort((a, b) => b[1] - a[1]); if (r.length) { t.push(['311', 'D' + r[0][0], r[0][1].toLocaleString() + ' requests in 30 days, the most of any district']); t.push(['311', 'D4', (city.r311[4] || 0).toLocaleString() + ' requests in 30 days: listening gap']); }
+  (city.evictions || []).slice(0, 3).forEach(([h, n]) => t.push(['EVICTIONS', '12 mo', `${h}: ${n} notices`]));
+  voices.slice(0, 4).forEach(v => t.push(['VOICE', 'D' + v.district, v.quote]));
+  const s = t.map(([a, b, c]) => `<span><em>${esc(a)}</em><b>${esc(b)}</b>${esc(c)}</span>`).join(''); $('tick').innerHTML = s + s;
+}
+
+/* ---- agents ---- */
+function renderAgents() {
+  const open = new Set([...document.querySelectorAll('.agent[open]')].map(x => x.dataset.g));
+  $('agents').innerHTML = HS.GROUPS.map(g => {
+    const a = agents[g.k] || {}, tc = HS.concern((a.topConcerns && a.topConcerns[0] && a.topConcerns[0].concern) || HS.topConcernOf(g.k));
+    const body = a.summary ? `<p>${esc(a.summary)}</p>${(a.topConcerns || []).length ? '<ul>' + a.topConcerns.slice(0, 3).map(t => `<li>${esc(HS.concern(t.concern).n)}: ${esc(t.note)}</li>`).join('') + '</ul>' : ''}${a.outreach ? `<p><b style="display:inline">Outreach:</b> ${esc(a.outreach)}</p>` : ''}${(a.web || []).length ? '<ul>' + a.web.slice(0, 3).map(w => `<li><a href="${esc(w.url)}" target="_blank" rel="noopener">${esc(w.title)}</a></li>`).join('') + '</ul>' : ''}<p style="color:var(--faint)">${a.updated ? 'Brief updated ' + HS.ago(a.updated) : ''}</p>` : '<p class="empty">This agent writes its first brief on its next run.</p>';
+    return `<details class="agent${a.busy ? ' busy' : ''}" data-g="${g.k}"${open.has(g.k) ? ' open' : ''}><summary><span class="av" style="--c:var(${tc.v})">${g.a}</span><div><b>${esc(g.n)}</b><small>${esc(a.headline && !a.busy ? a.headline : a.status || 'listening for new reports')}</small></div><div class="n"><strong>${a.reports || 0}</strong>heard</div></summary><div class="body">${body}</div></details>`;
+  }).join('');
+}
+
+/* ---- voices ---- */
+function voiceHTML(x) {
+  const c = HS.concern(x.concern), g = HS.group(x.group);
+  return `<div class="voice"><q>${esc(x.quote)}</q>${x.lang && !/^english$/i.test(x.lang) && x.original ? `<span class="orig">${esc(x.original)}</span>` : ''}<div class="meta"><span class="tag" style="--c:var(${c.v})"><i></i>${esc(c.n)}</span><span>${esc(g.n)}</span><span>· D${x.district} ${esc(HS.short(x.district))}</span>${x.lang && !/^english$/i.test(x.lang) ? `<span>· translated from ${esc(x.lang)}</span>` : ''}<span>· ${HS.ago(x.ts)}</span>${x.sample ? '<span class="tag">sample</span>' : ''}</div></div>`;
+}
+function renderVoices() { $('voices').innerHTML = voices.slice(0, 6).map(voiceHTML).join('') || '<p class="empty">No reports yet. <a href="share.html">Be the first.</a></p>'; }
+function pulse(d) { const [cx, cy] = centroid[d] || [0, 0]; const p = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); p.setAttribute('cx', cx); p.setAttribute('cy', cy); p.setAttribute('r', 6); p.setAttribute('class', 'pulse'); $('pulses').append(p); setTimeout(() => p.remove(), 2600); }
+
+/* ---- tooltips ---- */
+const tip = $('tip');
+const show = (e, h) => { tip.innerHTML = h; tip.style.opacity = 1; tip.style.left = Math.min(e.clientX + 14, innerWidth - 300) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; }, hide = () => tip.style.opacity = 0;
+map.addEventListener('mousemove', e => { const p = e.target.closest('.dist'); if (!p) return hide(); const d = +p.dataset.d, dv = districtValue(d, concern); show(e, `<b>District ${d} · ${esc(HS.DIST[d])}</b>${esc(dv.label)}${HS.GAP.has(d) ? '<br>Listening gap: low reports, high need' : ''}`); });
+$('mx').addEventListener('mousemove', e => { const c = e.target.closest('.cell'); if (!c) return hide(); const g = HS.group(c.dataset.g), d = +c.dataset.d, x = cell(g.k, d, concern); show(e, `<b>${esc(g.n)} · D${d} ${esc(HS.short(d))}</b>${x.n < 6 ? `Only ${x.n} reports: not enough voices yet.` : `${x.n} reports · concern ${Math.round(x.v * 100)}/100`}<br><span style="color:var(--mute)">${x.live} live, ${x.n - x.live} sample baseline</span>`); });
+$('bars').addEventListener('mousemove', e => { const b = e.target.closest('.bar'); if (!b) return hide(); const d = +b.dataset.d; show(e, `<b>District ${d} · ${esc(HS.DIST[d])}</b>${(city.r311[d] || 0).toLocaleString()} requests in 30 days`); });
+[map, $('mx'), $('bars')].forEach(el => el.addEventListener('mouseleave', hide));
+document.addEventListener('hs:theme', render);
+
+/* ---- live data ---- */
+renderCity(); renderAgents(); renderVoices();
+setInterval(() => { $('clock').textContent = (HS.db ? 'Listening live · ' : 'Snapshot · ') + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }); }, 1000);
+HS.ready.then(ok => {
+  if (!ok) return;
+  const db = HS.db;
+  db.doc('city/summary').onSnapshot(s => { if (s.exists) { city = Object.assign({}, HS.SNAPSHOT, s.data()); renderCity(); } });
+  db.doc('stats/matrix').onSnapshot(s => { if (s.exists) { matrix = Object.assign({ cells: {}, total: 0 }, s.data()); $('kV').textContent = (matrix.total || 0).toLocaleString(); render(); } });
+  db.collection('agents').onSnapshot(q => { q.forEach(d => agents[d.id] = d.data()); renderAgents(); });
+  db.collection('voices').orderBy('ts', 'desc').limit(12).onSnapshot(q => {
+    q.docChanges().forEach(ch => { if (ch.type === 'added' && !firstVoices) pulse(ch.doc.data().district); });
+    voices = q.docs.map(d => d.data()).filter(v => v.public !== false && v.quote); firstVoices = false; renderVoices(); ticker();
+  });
+});
+})();
+</script>
+</body>
+</html>

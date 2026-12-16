@@ -1,0 +1,15 @@
+# secrets
+functions/.env
+functions/.env.*
+!functions/.env.example
+*.local
+
+# dependencies and local tools
+node_modules/
+tools/
+
+# firebase
+.firebase/
+firebase-debug*.log
+firestore-debug.log
+*.log

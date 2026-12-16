@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Residents can file a report, but no one can read reports back from the browser.
+    match /submissions/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['text', 'group', 'district', 'kind', 'consent', 'ts'])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 4 && request.resource.data.text.size() <= 2000
+        && request.resource.data.group in ['seniors', 'renters', 'families', 'immig', 'workers', 'smallbiz', 'youth', 'unhoused']
+        && request.resource.data.district is int && request.resource.data.district >= 0 && request.resource.data.district <= 11
+        && request.resource.data.kind in ['concern', 'idea']
+        && request.resource.data.consent is bool
+        && request.resource.data.ts == request.time;
+      allow read, update, delete: if false;
+    }
+    // Agent output is public to read; only Cloud Functions write it.
+    match /voices/{id} { allow read: if true; allow write: if false; }
+    match /agents/{id} { allow read: if true; allow write: if false; }
+    match /city/{id}   { allow read: if true; allow write: if false; }
+    match /stats/{id}  { allow read: if id == 'matrix'; allow write: if false; }
+  }
+}

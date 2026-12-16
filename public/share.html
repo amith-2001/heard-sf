@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="fog">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Share your voice · Heard SF</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/theme.css">
+<style>
+.form{max-width:760px;margin:10px auto 0}
+.form h2{font-size:34px;font-weight:700;line-height:1.1}
+.form .lead{color:var(--mute);margin:8px 0 18px;font-size:15px}
+.q{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
+.q > label,.q > span.l{font-weight:500}
+.q small{color:var(--mute)}
+textarea,select{width:100%;border:1px solid var(--line-2);background:var(--surface-2);color:var(--ink);border-radius:12px;padding:12px 14px;font-size:16px}
+textarea{min-height:150px;resize:vertical;line-height:1.5}
+select{height:48px;padding:0 12px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{border:1px solid var(--line-2);background:transparent;border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer}
+.opt[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:500}
+.check{display:flex;gap:10px;align-items:flex-start;color:var(--mute);font-size:13.5px}
+.check input{margin-top:3px;width:18px;height:18px;accent-color:var(--accent)}
+.err{color:var(--neg);font-size:13px;min-height:18px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.done{display:none}
+.done.on{display:flex}
+.steps{display:flex;flex-direction:column;gap:10px;margin:6px 0 0;padding:0;list-style:none}
+.steps li{display:flex;gap:10px;align-items:flex-start;color:var(--mute)}
+.steps li i{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--line-2);margin-top:1px}
+.steps li.ok{color:var(--ink)}.steps li.ok i{background:var(--accent);border-color:var(--accent)}
+.steps li.work i{border-color:var(--accent);border-top-color:transparent;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.heard{border-left:3px solid var(--accent);padding:10px 14px;background:var(--surface-2);border-radius:0 10px 10px 0}
+.heard q{display:block;font-size:15px;quotes:none}
+.heard small{color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="fog" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><h1><a href="/">Heard<span>.</span>SF</a></h1>
+      <nav class="sections" aria-label="Sections"><a href="/">Dashboard</a><a href="simulator.html">Simulator</a><a class="cta" href="share.html" aria-current="page">Share your voice</a></nav></div>
+    <div class="right"><div class="seg" role="group" aria-label="Display mode"><button data-theme-btn="fog" aria-pressed="true">Fog</button><button data-theme-btn="daylight" aria-pressed="false">Daylight</button></div></div>
+  </header>
+
+  <section class="form card" id="formCard">
+    <h2>What should City Hall know?</h2>
+    <p class="lead">A worry, an idea, something that's getting harder. Write it in any language: English, 中文, Español, Filipino, Tiếng Việt, Русский, 한국어… An AI agent for your community reads every report, and the Board of Supervisors sees it on the dashboard.</p>
+    <form id="f" novalidate>
+      <div class="q"><label for="text">In your own words</label>
+        <textarea id="text" maxlength="2000" placeholder="e.g. My rent went up again and I'm not sure we can stay in the neighborhood…" required></textarea>
+        <small>Please leave out names, addresses and phone numbers. We remove personal details before anything is shown.</small></div>
+      <div class="q"><span class="l" id="kindL">This is…</span>
+        <div class="opts" role="group" aria-labelledby="kindL" id="kind"><button type="button" class="opt" data-v="concern" aria-pressed="true">A concern</button><button type="button" class="opt" data-v="idea" aria-pressed="false">An idea</button></div></div>
+      <div class="q"><span class="l" id="grpL">Which describes you best?</span>
+        <div class="opts" role="group" aria-labelledby="grpL" id="grp"></div></div>
+      <div class="q"><label for="dist">Where do you live?</label>
+        <select id="dist"><option value="0">I'm not sure / prefer not to say</option></select></div>
+      <label class="check"><input type="checkbox" id="consent" checked> My words may be quoted anonymously on the public dashboard.</label>
+      <p class="err" id="err" role="alert"></p>
+      <div class="row"><button class="btn" id="send" type="submit">Send to City Hall</button><span class="empty" id="status"></span></div>
+    </form>
+  </section>
+
+  <section class="form card done" id="doneCard" aria-live="polite">
+    <h2>You were heard.</h2>
+    <ul class="steps" id="steps">
+      <li class="ok" id="s1"><i></i><span>Received by Heard SF</span></li>
+      <li class="work" id="s2"><i></i><span>Your community's agent is reading it (Claude via Runware)</span></li>
+      <li id="s3"><i></i><span>Added to the dashboard</span></li>
+    </ul>
+    <div id="result"></div>
+    <div class="row"><a class="btn" href="/">See it on the dashboard</a><button class="btn ghost" id="again" type="button">Share something else</button></div>
+  </section>
+  <footer>Heard SF is a civic listening prototype for San Francisco. Reports are summarized by AI and shown without personal details. For emergencies call 911; for city services call 311.</footer>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="assets/common.js"></script>
+<script>
+(() => {
+const $ = id => document.getElementById(id), esc = HS.esc;
+let group = '', kind = 'concern', unsub = null;
+$('grp').innerHTML = HS.GROUPS.map(g => `<button type="button" class="opt" data-v="${g.k}" aria-pressed="false">${esc(g.n)}</button>`).join('');
+$('dist').innerHTML += Object.entries(HS.DIST).map(([d, n]) => `<option value="${d}">District ${d}: ${esc(n)}</option>`).join('');
+const pick = (box, fn) => box.addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b) return; box.querySelectorAll('.opt').forEach(x => x.setAttribute('aria-pressed', x === b)); fn(b.dataset.v); $('err').textContent = ''; });
+pick($('grp'), v => group = v); pick($('kind'), v => kind = v);
+$('text').addEventListener('input', () => $('err').textContent = '');
+
+$('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const text = $('text').value.trim();
+  if (text.length < 4) { $('err').textContent = 'Write a few words first.'; $('text').focus(); return; }
+  if (!group) { $('err').textContent = 'Choose the group that describes you best.'; return; }
+  $('send').disabled = true; $('status').textContent = 'Sending…';
+  const ok = await HS.ready;
+  if (!ok) { $('err').textContent = 'Can\'t reach the server right now. Please try again in a minute.'; $('send').disabled = false; $('status').textContent = ''; return; }
+  try {
+    const ref = await HS.db.collection('submissions').add({ text, group, district: +$('dist').value, kind, consent: $('consent').checked, ts: firebase.firestore.FieldValue.serverTimestamp() });
+    $('formCard').style.display = 'none'; $('doneCard').classList.add('on'); $('result').innerHTML = '';
+    ['s2', 's3'].forEach(id => $(id).className = id === 's2' ? 'work' : '');
+    unsub = HS.db.doc('voices/' + ref.id).onSnapshot(s => {
+      if (!s.exists) return;
+      const v = s.data(), c = HS.concern(v.concern), g = HS.group(v.group);
+      $('s2').className = 'ok'; $('s3').className = 'ok';
+      $('result').innerHTML = `<div class="heard"><q>${esc(v.quote || 'Kept private, as you asked. Your report still counts on the dashboard.')}</q><small>Filed under <b>${esc(c.n)}</b> · picked up by the <b>${esc(g.n)}</b> agent${v.district ? ' · District ' + v.district + ' ' + esc(HS.short(v.district)) : ''}${v.lang && !/^english$/i.test(v.lang) ? ' · translated from ' + esc(v.lang) : ''}${v.public === false ? ' · kept private, counted on the dashboard' : ''}</small></div>`;
+    });
+  } catch (err) { console.error(err); $('err').textContent = 'That didn\'t go through. Please try again.'; }
+  $('send').disabled = false; $('status').textContent = '';
+});
+$('again').addEventListener('click', () => { if (unsub) unsub(); $('text').value = ''; $('doneCard').classList.remove('on'); $('formCard').style.display = ''; });
+})();
+</script>
+</body>
+</html>
